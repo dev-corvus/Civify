@@ -476,9 +476,22 @@ export default function App() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
+      const code =
+        err && typeof err === "object" && "code" in err
+          ? String((err as { code?: unknown }).code)
+          : "";
       const msg = err instanceof Error ? err.message : "";
-      if (msg.includes("popup-closed-by-user") || msg.includes("cancelled-popup-request")) {
-        setAuthError("Google sign-in was cancelled or blocked.");
+      if (code === "auth/popup-blocked" || msg.includes("popup-blocked")) {
+        setAuthError(
+          "Your browser blocked the Google sign-in popup. Please allow popups for this site and click Sign in with Google again."
+        );
+      } else if (
+        code === "auth/popup-closed-by-user" ||
+        code === "auth/cancelled-popup-request" ||
+        msg.includes("popup-closed-by-user") ||
+        msg.includes("cancelled-popup-request")
+      ) {
+        setAuthError("Google sign-in was cancelled. Please try again.");
       } else {
         setAuthError(msg || "Google sign-in failed. Please try again.");
       }
