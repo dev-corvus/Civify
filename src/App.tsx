@@ -470,34 +470,35 @@ export default function App() {
     }
   };
 
-  const handleSignIn = async () => {
+  const handleSignIn = () => {
+    const popupPromise = signInWithPopup(auth, googleProvider);
     setAuthError(null);
     setIsSigningIn(true);
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      const code =
-        err && typeof err === "object" && "code" in err
-          ? String((err as { code?: unknown }).code)
-          : "";
-      const msg = err instanceof Error ? err.message : "";
-      if (code === "auth/popup-blocked" || msg.includes("popup-blocked")) {
-        setAuthError(
-          "Your browser blocked the Google sign-in popup. Please allow popups for this site and click Sign in with Google again."
-        );
-      } else if (
-        code === "auth/popup-closed-by-user" ||
-        code === "auth/cancelled-popup-request" ||
-        msg.includes("popup-closed-by-user") ||
-        msg.includes("cancelled-popup-request")
-      ) {
-        setAuthError("Google sign-in was cancelled. Please try again.");
-      } else {
-        setAuthError(msg || "Google sign-in failed. Please try again.");
-      }
-    } finally {
-      setIsSigningIn(false);
-    }
+    popupPromise
+      .catch((err) => {
+        const code =
+          err && typeof err === "object" && "code" in err
+            ? String((err as { code?: unknown }).code)
+            : "";
+        const msg = err instanceof Error ? err.message : "";
+        if (code === "auth/popup-blocked" || msg.includes("popup-blocked")) {
+          setAuthError(
+            "Sign-in popup could not open (auth/popup-blocked). If popups are already allowed, try disabling ad blockers/Shields for this site, opening in a regular browser tab (not an in-app browser), or checking third-party cookie settings."
+          );
+        } else if (
+          code === "auth/popup-closed-by-user" ||
+          code === "auth/cancelled-popup-request" ||
+          msg.includes("popup-closed-by-user") ||
+          msg.includes("cancelled-popup-request")
+        ) {
+          setAuthError("Google sign-in was cancelled. Please try again.");
+        } else {
+          setAuthError(msg || "Google sign-in failed. Please try again.");
+        }
+      })
+      .finally(() => {
+        setIsSigningIn(false);
+      });
   };
 
   const handleSignOut = async () => {
@@ -561,7 +562,7 @@ export default function App() {
   if (!user) {
     return (
       <LoginView
-        onSignIn={() => void handleSignIn()}
+        onSignIn={handleSignIn}
         isSigningIn={isSigningIn}
         errorMessage={authError}
       />
