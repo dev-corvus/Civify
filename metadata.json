@@ -1,0 +1,6 @@
+{
+  "name": "Civify — Tailored ATS Resume Studio",
+  "description": "Tailor one-page, ATS-friendly PDF resumes from any job link with auto-matched skills, custom top summaries, projects with links, and education with hours.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

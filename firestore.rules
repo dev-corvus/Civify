@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isValidContact(contact) {
+      return contact is map
+        && contact.keys().hasAll([
+          'fullName', 'headline', 'email', 'phone', 'location', 'linkedinUrl', 'portfolioUrl'
+        ])
+        && contact.keys().hasOnly([
+          'fullName', 'headline', 'email', 'phone', 'location', 'linkedinUrl', 'portfolioUrl'
+        ])
+        && contact.fullName is string && contact.fullName.size() <= 160
+        && contact.headline is string && contact.headline.size() <= 240
+        && contact.email is string && contact.email.size() <= 200
+        && contact.phone is string && contact.phone.size() <= 60
+        && contact.location is string && contact.location.size() <= 160
+        && contact.linkedinUrl is string && contact.linkedinUrl.size() <= 500
+        && contact.portfolioUrl is string && contact.portfolioUrl.size() <= 500;
+    }
+
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'contact', 'showPrideLine', 'showAsdLogo', 'defaultSummary',
+          'skills', 'languages', 'experiences', 'education',
+          'certifications', 'cvLanguage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'contact', 'showPrideLine', 'showAsdLogo', 'defaultSummary',
+          'skills', 'languages', 'experiences', 'education',
+          'certifications', 'cvLanguage', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && isValidContact(data.contact)
+        && data.showPrideLine is bool
+        && data.showAsdLogo is bool
+        && data.defaultSummary is string && data.defaultSummary.size() <= 3000
+        && data.skills is list && data.skills.size() <= 80
+        && (data.skills.size() == 0 || (data.skills[0] is string && data.skills[0].size() <= 120))
+        && data.languages is list && data.languages.size() <= 20
+        && (data.languages.size() == 0 || (data.languages[0] is string && data.languages[0].size() <= 160))
+        && data.experiences is list && data.experiences.size() <= 30
+        && (data.experiences.size() == 0 || data.experiences[0] is map)
+        && data.education is list && data.education.size() <= 40
+        && (data.education.size() == 0 || data.education[0] is map)
+        && data.certifications is list && data.certifications.size() <= 30
+        && (data.certifications.size() == 0 || data.certifications[0] is map)
+        && data.cvLanguage is string && (data.cvLanguage == 'pt' || data.cvLanguage == 'en')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedResume(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'jobUrl', 'jobTitle', 'company', 'jobDescription', 'uniqueSummary',
+          'keywords', 'experienceOverrides', 'experienceOrder',
+          'educationOverrides', 'educationOrder',
+          'certificationOverrides', 'certificationOrder',
+          'matchNotes', 'cvLanguage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'jobUrl', 'jobTitle', 'company', 'jobDescription', 'uniqueSummary',
+          'keywords', 'experienceOverrides', 'experienceOrder',
+          'educationOverrides', 'educationOrder',
+          'certificationOverrides', 'certificationOrder',
+          'matchNotes', 'cvLanguage', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.jobUrl is string && data.jobUrl.size() <= 1000
+        && data.jobTitle is string && data.jobTitle.size() <= 200
+        && data.company is string && data.company.size() <= 200
+        && data.jobDescription is string && data.jobDescription.size() <= 20000
+        && data.uniqueSummary is string && data.uniqueSummary.size() <= 3000
+        && data.keywords is list && data.keywords.size() <= 40
+        && (data.keywords.size() == 0 || data.keywords[0] is map)
+        && data.experienceOverrides is map
+        && data.experienceOrder is list && data.experienceOrder.size() <= 30
+        && (data.experienceOrder.size() == 0 || data.experienceOrder[0] is string)
+        && data.educationOverrides is map
+        && data.educationOrder is list && data.educationOrder.size() <= 40
+        && (data.educationOrder.size() == 0 || data.educationOrder[0] is string)
+        && data.certificationOverrides is map
+        && data.certificationOrder is list && data.certificationOrder.size() <= 30
+        && (data.certificationOrder.size() == 0 || data.certificationOrder[0] is string)
+        && data.matchNotes is list && data.matchNotes.size() <= 15
+        && (data.matchNotes.size() == 0 || data.matchNotes[0] is string)
+        && data.cvLanguage is string && (data.cvLanguage == 'pt' || data.cvLanguage == 'en')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/private/{docId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(docId) && docId == 'profile';
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(docId)
+        && docId == 'profile'
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      // Allow deleting deprecated 'language' and 'projects' keys during migration
+      // while isValidProfile still forbids them in incoming()
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(docId)
+        && docId == 'profile'
+        && isValidProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'contact', 'showPrideLine', 'showAsdLogo', 'defaultSummary',
+          'skills', 'languages', 'experiences', 'education',
+          'certifications', 'cvLanguage', 'projects', 'language', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(docId) && docId == 'profile';
+    }
+
+    match /users/{userId}/savedResumes/{resumeId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(resumeId);
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(resumeId)
+        && isValidSavedResume(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(resumeId)
+        && isValidSavedResume(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'jobUrl', 'jobTitle', 'company', 'jobDescription', 'uniqueSummary',
+          'keywords', 'experienceOverrides', 'experienceOrder',
+          'educationOverrides', 'educationOrder',
+          'certificationOverrides', 'certificationOrder',
+          'matchNotes', 'cvLanguage', 'projectOverrides', 'projectOrder', 'language', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(resumeId);
+    }
+  }
+}

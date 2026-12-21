@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+:root {
+  --eggshell: #faf3ddff;
+  --tea-green: #c8d5b9ff;
+  --muted-teal: #8fc0a9ff;
+  --tropical-teal: #68b0abff;
+  --blue-slate: #696d7dff;
+
+  /* Derived accessible ink & surface tokens */
+  --ink-primary: #222630;
+  --ink-secondary: #4a4f5e;
+  --teal-deep: #2e6662;
+  --surface-paper: #ffffff;
+  --surface-tint: #f2ebd3;
+}
+
+@theme {
+  --color-eggshell: #faf3dd;
+  --color-tea-green: #c8d5b9;
+  --color-muted-teal: #8fc0a9;
+  --color-tropical-teal: #68b0ab;
+  --color-blue-slate: #696d7d;
+  --color-ink-primary: #222630;
+  --color-ink-secondary: #4a4f5e;
+  --color-teal-deep: #2e6662;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+html,
+body {
+  background-color: var(--eggshell);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp ATS print stylesheet */
+@media print {
+  @page {
+    margin: 0;
+    size: auto;
+  }
+
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  #ats-print-container {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    transform: none !important;
+  }
+
+  #ats-cv-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 auto !important;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+}

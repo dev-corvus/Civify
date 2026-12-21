@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Candidate master CV profile containing contact details, header badges, summary, skills, languages, work experience, academic/extracurricular education with optional hours and nested linked projects, and certifications.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contact": {
+          "type": "object",
+          "description": "Candidate contact header fields."
+        },
+        "showPrideLine": {
+          "type": "boolean"
+        },
+        "showAsdLogo": {
+          "type": "boolean"
+        },
+        "defaultSummary": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "skills": {
+          "type": "array",
+          "description": "Core competencies list up to 80 items."
+        },
+        "languages": {
+          "type": "array",
+          "description": "Spoken/sign languages list up to 20 items."
+        },
+        "experiences": {
+          "type": "array",
+          "description": "Work experience entries up to 30 items."
+        },
+        "education": {
+          "type": "array",
+          "description": "Academic and extracurricular education entries with optional hours and nested projects up to 40 items."
+        },
+        "certifications": {
+          "type": "array",
+          "description": "Certifications list up to 30 items."
+        },
+        "cvLanguage": {
+          "type": "string",
+          "enum": ["pt", "en"],
+          "maxLength": 8
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "contact",
+        "showPrideLine",
+        "showAsdLogo",
+        "defaultSummary",
+        "skills",
+        "languages",
+        "experiences",
+        "education",
+        "certifications",
+        "cvLanguage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedResume": {
+      "title": "SavedResume",
+      "description": "Role-tailored one-page CV snapshot saved by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "jobTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "jobDescription": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "uniqueSummary": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "keywords": {
+          "type": "array",
+          "description": "Auto-generated competency keyword objects up to 40 items."
+        },
+        "experienceOverrides": {
+          "type": "object"
+        },
+        "experienceOrder": {
+          "type": "array"
+        },
+        "educationOverrides": {
+          "type": "object"
+        },
+        "educationOrder": {
+          "type": "array"
+        },
+        "certificationOverrides": {
+          "type": "object"
+        },
+        "certificationOrder": {
+          "type": "array"
+        },
+        "matchNotes": {
+          "type": "array"
+        },
+        "cvLanguage": {
+          "type": "string",
+          "enum": ["pt", "en"],
+          "maxLength": 8
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "jobUrl",
+        "jobTitle",
+        "company",
+        "jobDescription",
+        "uniqueSummary",
+        "keywords",
+        "experienceOverrides",
+        "experienceOrder",
+        "educationOverrides",
+        "educationOrder",
+        "certificationOverrides",
+        "certificationOrder",
+        "matchNotes",
+        "cvLanguage",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user master CV profile stored at docId 'profile'."
+    },
+    "/users/{userId}/savedResumes/{resumeId}": {
+      "schema": {
+        "$ref": "#/entities/SavedResume"
+      },
+      "description": "Private collection of role-tailored one-page resumes owned by userId."
+    }
+  }
+}
