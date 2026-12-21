@@ -80,8 +80,10 @@ export function TailorStudio({
   const readApiJson = async (res: Response) => {
     const contentType = res.headers.get("content-type") || "";
     if (!contentType.includes("application/json")) {
+      const rawText = (await res.text().catch(() => "")).trim().slice(0, 160);
+      const snippet = rawText && !rawText.startsWith("<") ? ` — ${rawText}` : "";
       throw new Error(
-        "The AI tailoring API is unavailable at this host. Static hosts like GitHub Pages require a running backend set via VITE_API_BASE_URL."
+        `API request failed (HTTP ${res.status})${snippet}. Check that /api/health returns {"ok":true} and inspect your host's function logs.`
       );
     }
     return res.json();
