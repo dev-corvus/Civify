@@ -73,6 +73,20 @@ export function TailorStudio({
     );
   }, []);
 
+  const apiBase = (
+    (import.meta.env.VITE_API_BASE_URL as string | undefined) || ""
+  ).replace(/\/+$/, "");
+
+  const readApiJson = async (res: Response) => {
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error(
+        "The AI tailoring API is unavailable at this host. Static hosts like GitHub Pages require a running backend set via VITE_API_BASE_URL."
+      );
+    }
+    return res.json();
+  };
+
   const handleFetchJobUrl = async () => {
     if (!tailored.jobUrl.trim()) {
       setErrorBanner("Paste a job posting URL first, or paste the job description below.");
@@ -83,12 +97,12 @@ export function TailorStudio({
     setIsFetchingUrl(true);
 
     try {
-      const res = await fetch("/api/job/extract", {
+      const res = await fetch(`${apiBase}/api/job/extract`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jobUrl: tailored.jobUrl.trim() }),
       });
-      const data = await res.json();
+      const data = await readApiJson(res);
       if (!res.ok) {
         throw new Error(data.error || "Could not read job posting.");
       }
@@ -129,7 +143,7 @@ export function TailorStudio({
     setIsTailoring(true);
 
     try {
-      const res = await fetch("/api/cv/tailor", {
+      const res = await fetch(`${apiBase}/api/cv/tailor`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -139,7 +153,7 @@ export function TailorStudio({
           language: targetCvLang,
         }),
       });
-      const data = await res.json();
+      const data = await readApiJson(res);
       if (!res.ok) {
         throw new Error(data.error || "Tailoring request failed.");
       }
